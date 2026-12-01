@@ -1,6 +1,6 @@
 # Matriks modul Rancak Trip
 
-Status pada awal evaluasi Tahap 2, 1 Desember 2026. Kolom bukti merujuk pada pengujian Tahap 1. Modul lanjutan menunggu penerimaan alur Android dan keputusan gate.
+Status pada awal evaluasi Tahap 2, 1 Desember 2026. Kolom bukti merujuk pada pengujian Tahap 1. Pengguna menyetujui dimulainya implementasi Tahap 2 dengan kendala Android tetap terbuka.
 
 | Modul | Status | Bukti atau pekerjaan tersisa |
 |---|---|---|
@@ -8,8 +8,8 @@ Status pada awal evaluasi Tahap 2, 1 Desember 2026. Kolom bukti merujuk pada pen
 | M02 Beranda dan eksplorasi | Terblokir pada Android | API dan web lulus. Layar APK mencapai timeout |
 | M03 Detail destinasi | Parsial | Web dan klien Dart host lulus. Navigasi perangkat menunggu M02 |
 | M04 Peta | Parsial | Sinkronisasi pin dan daftar teruji pada web |
-| M05 Trip Planner | Parsial | Filter rekomendasi tersedia. Itinerary privat multi-hari belum diimplementasikan |
-| M06 Favorit | Belum diimplementasikan | Penyimpanan dan otorisasi per wisatawan |
+| M05 Trip Planner | Parsial | CRUD itinerary privat dan editor multi-hari tersedia di web. Integrasi planner native dan uji perjalanan pengguna masih terbuka |
+| M06 Favorit | Parsial | API favorit privat, halaman web dan tab Flutter. Pilihan favorit tersedia di editor itinerary web. Validasi perangkat masih terbuka |
 | M07 Verifikasi mitra | Teruji pada API dan web | Pengajuan, keputusan admin, undangan dan penangguhan |
 | M08 Pokdarwis | Tersedia pada dasbor web | Draf destinasi, revisi dan publikasi |
 | M09 UMKM | Parsial | Onboarding tersedia. Katalog dan profil publik menunggu Tahap 2 |

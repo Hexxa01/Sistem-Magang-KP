@@ -26,6 +26,39 @@ const ok = {ok:true};
 export const masterTables = {regions:'regions',categories:'categories',facilities:'facilities',faq:'faq',banners:'banners'} as const;
 export const publicTables = z.enum(['regions','categories','facilities','faq','banners']);
 
+@Controller('favorites')
+export class FavoritesController {
+  @Get()
+  async list(@Req() req:Request,@Query() input:unknown) {
+    const user = await actor(req,'tourist');
+    const {page,limit} = parse(pagination,input);
+    const {rows} = await db.query(`SELECT ${summary} ${publicFrom}
+      JOIN favorites f ON f.destination_id=d.id WHERE f.user_id=$1 AND ${visible}
+      ORDER BY f.created_at DESC,d.id LIMIT $2 OFFSET $3`,[user.id,limit+1,(page-1)*limit]);
+    return {items:rows.slice(0,limit),page,limit,hasNext:rows.length>limit};
+  }
+
+  @Post(':id')
+  async save(@Req() req:Request,@Param('id') id:string) {
+    const user = await actor(req,'tourist');
+    const result = await db.query(`WITH available AS (
+      SELECT d.id ${publicFrom} WHERE d.id=$2 AND ${visible}
+    ), saved AS (
+      INSERT INTO favorites(user_id,destination_id) SELECT $1,id FROM available
+      ON CONFLICT DO NOTHING
+    ) SELECT id FROM available`,[user.id,uuid(id)]);
+    if (!result.rowCount) fail(404,'not_found','Destinasi tidak ditemukan.');
+    return ok;
+  }
+
+  @Delete(':id')
+  async remove(@Req() req:Request,@Param('id') id:string) {
+    const user = await actor(req,'tourist');
+    await db.query('DELETE FROM favorites WHERE user_id=$1 AND destination_id=$2',[user.id,uuid(id)]);
+    return ok;
+  }
+}
+
 @Controller('public')
 export class CatalogController {
   @Get('master/:resource')

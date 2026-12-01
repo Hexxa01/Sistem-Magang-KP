@@ -98,6 +98,37 @@ test('integration · API / PostgreSQL / S3 / SMTP',async t=>{
     await request('/auth/sessions/'+me.session_id,200,{method:'DELETE',auth:person});
     await post('/auth/refresh',{refreshToken:extra.refreshToken},undefined,401);
   });
+  await t.test('favorites are unique, private and removable only by the owner',async()=>{
+    const catalog=await request<{items:{id:string}[]}>('/public/destinations?q=harau',200);
+    const path='/favorites/'+catalog.items[0].id;
+    const list=(auth:Tokens)=>request<{items:{id:string}[]}>('/favorites',200,{auth});
+    await request('/favorites',401);
+    await Promise.all([post(path,{},person),post(path,{},person)]);
+    assert.deepEqual((await list(other)).items,[]);
+    await request(path,200,{method:'DELETE',auth:other});
+    assert.deepEqual((await list(person)).items.map(row=>row.id),[catalog.items[0].id]);
+    await post('/favorites/'+randomUUID(),{},person,404);
+    await request(path,200,{method:'DELETE',auth:person});
+    assert.deepEqual((await list(person)).items,[]);
+  });
+  await t.test('private itinerary revisions, dates, atomic edits and ownership',async()=>{
+    const catalog=await request<{items:{id:string}[]}>('/public/destinations?q=harau',200);
+    const stop={destination_id:catalog.items[0].id,visit_time:'09:30',duration_minutes:60};
+    const plan={name:'Perjalanan contoh',start_date:'2026-12-01',end_date:'2026-12-02',days:[{date:'2026-12-02',items:[stop]}]};
+    await post('/itineraries',{...plan,end_date:'2026-11-30'},person,422);
+    const saved=await post<{id:string;revision:number}>('/itineraries',plan,person);
+    const path='/itineraries/'+saved.id;
+    await request(path,404,{auth:other});
+    await request(path,404,{auth:other,method:'DELETE'});
+    await patch(path,{...plan,revision:1},other,404);
+    await patch(path,{...plan,revision:1,days:[{date:'2026-12-03',items:[]}]},person,422);
+    const read=await request<{days:{items:{visit_time:string}[]}[]}>(path,200,{auth:person});
+    assert.equal(read.days[0].items[0].visit_time,'09:30');
+    assert.equal((await patch(path,{...plan,revision:1},person)).revision,2);
+    await patch(path,{...plan,revision:1},person,409);
+    await request(path,200,{auth:person,method:'DELETE'});
+    await request(path,404,{auth:person});
+  });
   await t.test('admin MFA is required, one-time, and browser CSRF is checked',async()=>{
     const added=await db.query("INSERT INTO users(email,password_hash,name,verified_at,mfa_secret) VALUES($1,$2,'Test Admin',now(),$3) RETURNING id",
       [adminEmail,await argon2.hash(accountPassword),encryptMfa(adminSecret)]);

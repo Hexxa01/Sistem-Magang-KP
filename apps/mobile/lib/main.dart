@@ -105,7 +105,11 @@ class _ShellState extends State<Shell> {
                 )
               else
                 const SizedBox.shrink(),
-              if (visited.contains(2))
+              if (tab == 2)
+                FavoritesPage(api: widget.api)
+              else
+                const SizedBox.shrink(),
+              if (visited.contains(3))
                 AccountPage(api: widget.api)
               else
                 const SizedBox.shrink(),
@@ -126,6 +130,10 @@ class _ShellState extends State<Shell> {
             NavigationDestination(
               icon: Icon(Icons.travel_explore),
               label: 'Eksplorasi',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.favorite_outline),
+              label: 'Favorit',
             ),
             NavigationDestination(
               icon: Icon(Icons.person_outline),

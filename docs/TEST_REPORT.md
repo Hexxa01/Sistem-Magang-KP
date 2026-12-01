@@ -1,6 +1,6 @@
 # Status pengujian
 
-**Tahap 2 menunggu penerimaan Tahap 1.** Tes itinerary, favorit, katalog UMKM dan pemandu, ulasan, event serta artikel belum dijalankan. Tes yang sudah lulus untuk autentikasi dan publikasi destinasi tetap menjadi regresi wajib untuk modul lanjutan.
+**Tahap 2 sedang dikerjakan dengan persetujuan pengguna.** Katalog UMKM dan pemandu, ulasan, event serta artikel masih menunggu implementasi dan pengujian. Tes yang sudah lulus untuk autentikasi dan publikasi destinasi tetap menjadi regresi wajib untuk modul lanjutan.
 
 [Laporan aktual per perintah dan platform](TEST_REPORT_STAGE_1.md) · [Matriks cakupan](MODULE_COMPLETION_MATRIX.md)
 

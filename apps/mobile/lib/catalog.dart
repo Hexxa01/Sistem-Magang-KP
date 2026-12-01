@@ -787,6 +787,27 @@ class _PlacePageState extends State<PlacePage> {
                 onPressed: () => openLink(context, Uri.parse(maps)),
                 child: const Text('Buka Google Maps'),
               ),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.favorite_outline),
+              label: const Text('Simpan ke Favorit'),
+              onPressed: () async {
+                String message;
+                try {
+                  await widget.api.call(
+                    '/favorites/${widget.id}',
+                    method: 'POST',
+                  );
+                  message = 'Destinasi tersimpan di Favorit.';
+                } catch (error) {
+                  message = readable(error);
+                }
+                if (context.mounted) {
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(SnackBar(content: Text(message)));
+                }
+              },
+            ),
             ReportForm(api: widget.api, path: '$path/reports'),
           ],
         );
@@ -966,5 +987,96 @@ class _FaqPageState extends State<FaqPage> {
               );
       },
     ),
+  );
+}
+
+class FavoritesPage extends StatefulWidget {
+  const FavoritesPage({super.key, required this.api});
+  final Api api;
+  @override
+  State<FavoritesPage> createState() => _FavoritesPageState();
+}
+
+class _FavoritesPageState extends State<FavoritesPage> {
+  int page = 1;
+  late Future<dynamic> entries = load();
+  Future<dynamic> load() =>
+      widget.api.call('/favorites', query: {'page': page.toString()});
+  void refresh(int next) => setState(() {
+    page = next;
+    entries = load();
+  });
+
+  Future<void> remove(Json item) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Hapus ${item['name']} dari favorit?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await widget.api.call('/favorites/${item['id']}', method: 'DELETE');
+      if (mounted) refresh(page);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(readable(error))));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<dynamic>(
+    future: entries,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (snapshot.hasError) {
+        return Failure(readable(snapshot.error!), () => refresh(page));
+      }
+      final data = snapshot.data as Json;
+      final items = (data['items'] as List).cast<Json>();
+      return ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(
+            'Favorit saya',
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          if (items.isEmpty)
+            const Text('Belum ada destinasi tersimpan pada halaman ini.'),
+          for (final item in items) ...[
+            PlaceCard(api: widget.api, place: item),
+            TextButton(
+              onPressed: () => remove(item),
+              child: const Text('Hapus dari favorit'),
+            ),
+          ],
+          if (page > 1)
+            TextButton(
+              onPressed: () => refresh(page - 1),
+              child: const Text('Sebelumnya'),
+            ),
+          if (data['hasNext'] == true)
+            TextButton(
+              onPressed: () => refresh(page + 1),
+              child: const Text('Berikutnya'),
+            ),
+        ],
+      );
+    },
   );
 }

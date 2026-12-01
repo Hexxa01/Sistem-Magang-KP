@@ -7,9 +7,10 @@ import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
+import { ItineraryController } from './itineraries';
 import { AuthController } from './auth';
 import { ActivityController,AdminController } from './admin';
-import { CatalogController,DestinationController } from './catalog';
+import { CatalogController,FavoritesController,DestinationController } from './catalog';
 import { MediaController } from './media';
 import { PartnerController } from './partners';
 import { db } from './db';
@@ -54,7 +55,7 @@ class Errors implements ExceptionFilter {
     res.status(status).json({...payload,requestId:res.getHeader('x-request-id')});
   }
 }
-@Module({controllers:[ContractController,HealthController,AuthController,CatalogController,DestinationController,PartnerController,AdminController,ActivityController,MediaController]})
+@Module({controllers:[ItineraryController,ContractController,HealthController,AuthController,CatalogController,FavoritesController,DestinationController,PartnerController,AdminController,ActivityController,MediaController]})
 class AppModule {}
 
 async function main(){
