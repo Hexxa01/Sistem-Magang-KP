@@ -2,6 +2,8 @@
 
 **Keputusan akhir Tahap 1 — BLOCKED.** APK terpasang dan aplikasi terbuka di emulator Android 8.1 (API 27, x86_64) tanpa KVM. Pada pengujian melalui alamat emulator dan melalui ADB reverse, layar eksplorasi terus menampilkan “Layanan belum dapat diakses” setelah dicoba ulang. Profil HTTP Dart mencatat respons 200 dari API dan diagnostik menemukan timeout pada klien. Penyebab timeout belum terisolasi. Alur memilih destinasi dan membuka detail di perangkat belum lulus. Tahap 2 menunggu perbaikan dan uji ulang. iOS berstatus **NOT VERIFIED**.
 
+Pada uji ulang APK setelah perubahan pemuatan tab, pemeriksaan antarmuka mengalami timeout dan Android menampilkan dialog “Rancak Trip isn't responding” di beranda. Alur eksplorasi hingga detail belum terverifikasi pada APK ini.
+
 ## Stack dan struktur
 
 | Lokasi | Tanggung jawab |
