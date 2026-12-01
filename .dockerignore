@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/.next
+.git
+.env
+.rancak
+
+.env.*
+**/.env
+**/.env.*
+docs/screenshots

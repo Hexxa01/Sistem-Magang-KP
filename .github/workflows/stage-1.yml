@@ -1,0 +1,105 @@
+name: Stage 1
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  web-api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm run contract && git diff --exit-code -- packages/contracts
+      - run: npm run lint && npm run typecheck && npm run build
+      - run: |
+          bash infra/local-env.sh
+          docker compose --env-file .env -f infra/compose.yaml up -d --wait db storage mail
+          bash infra/run.sh migrate
+          bash infra/run.sh seed
+      - run: npx playwright install --with-deps chromium
+      - name: Database, API, browser and recovery
+        run: |
+          set -a
+          source .env
+          set +a
+          mkdir -p .rancak
+          npm run start -w @rancak/api > .rancak/api.log 2>&1 &
+          api_pid=$!
+          npm run worker -w @rancak/api > .rancak/worker.log 2>&1 &
+          worker_pid=$!
+          npm run start -w @rancak/web > .rancak/web.log 2>&1 &
+          web_pid=$!
+          trap 'kill "$api_pid" "$worker_pid" "$web_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..60}; do
+            if curl -fsS http://127.0.0.1:4000/v3/health/ready >/dev/null && curl -fsS http://localhost:3000 >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:4000/v3/health/ready
+          npm test
+          npx playwright test
+          kill "$api_pid" "$worker_pid" "$web_pid"
+          wait "$api_pid" "$worker_pid" "$web_pid" || true
+          bash infra/backup.sh .rancak/backup
+          bash infra/restore-drill.sh .rancak/backup
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: stage-1-diagnostics
+          path: |
+            .rancak/*.log
+            test-results/
+          include-hidden-files: true
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.9'
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze && flutter test
+      - run: flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rancak-trip-android-debug
+          path: apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+  ios:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.9'
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze && flutter test test/widget_test.dart
+      - run: flutter build ios --simulator --debug --dart-define=API_URL=http://127.0.0.1:4000/v3 --dart-define=WEB_URL=http://127.0.0.1:3000
+      - name: Test Runner on an iPhone simulator
+        run: |
+          device=$(xcrun simctl list devices available -j | jq -er '[.devices[] | .[] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl boot "$device" || xcrun simctl list devices booted | grep -F "$device"
+          xcrun simctl bootstatus "$device" -b
+          xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug \
+            -destination "id=$device" -parallel-testing-enabled NO -only-testing:RunnerTests \
+            -resultBundlePath "$RUNNER_TEMP/RancakRunner.xcresult"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rancak-trip-ios-simulator-results
+          path: ${{ runner.temp }}/RancakRunner.xcresult

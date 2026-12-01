@@ -1,0 +1,14 @@
+node_modules/
+.next/
+dist/
+*.tsbuildinfo
+.env
+.env.local
+.rancak/
+playwright-report/
+test-results/
+.dart_tool/
+.flutter-plugins-dependencies
+.android/
+.ios/
+build/

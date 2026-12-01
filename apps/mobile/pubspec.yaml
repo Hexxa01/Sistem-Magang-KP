@@ -1,0 +1,25 @@
+name: rancak_trip
+description: Panduan destinasi Sumatera Barat
+publish_to: none
+version: 1.0.0+1
+environment:
+  sdk: '>=3.10.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_secure_storage: ^9.2.4
+  http: ^1.5.0
+  url_launcher: ^6.3.2
+  intl: ^0.20.2
+  maplibre_gl: ^0.25.0
+  geolocator: ^14.0.2
+  video_player: ^2.10.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/minangkabau.webp
+    - assets/sumbar-style.json

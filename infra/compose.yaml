@@ -1,0 +1,71 @@
+name: rancak-trip
+services:
+  db:
+    image: postgis/postgis:16-3.5
+    environment:
+      POSTGRES_DB: rancak
+      POSTGRES_USER: rancak
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+    ports: ["127.0.0.1:${POSTGRES_HOST_PORT:-5434}:5432"]
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U rancak -d rancak"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  storage:
+    image: chrislusf/seaweedfs:3.96
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        umask 077
+        printf '{"identities":[{"name":"rancak","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}' "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY" > /tmp/rancak-s3.json
+        exec weed server -dir=/data -ip=127.0.0.1 -ip.bind=127.0.0.1 -master.volumeSizeLimitMB=256 -volume.max=64 -s3 -s3.ip.bind=0.0.0.0 -s3.port=9000 -s3.config=/tmp/rancak-s3.json
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?required}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?required}
+    ports: ["127.0.0.1:${S3_HOST_PORT:-9000}:9000"]
+    volumes: [objects:/data]
+    healthcheck:
+      test: [CMD-SHELL, "wget -Y off -q -O /dev/null http://127.0.0.1:9333/cluster/status"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  mail:
+    image: axllent/mailpit:v1.24.0
+    ports: ["127.0.0.1:1025:1025","127.0.0.1:8025:8025"]
+  api:
+    image: rancak-trip-api:local
+    profiles: ["app"]
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    command: ["sh","-c","npm run migrate -w @rancak/api && npm run start -w @rancak/api"]
+    env_file: ../.env
+    environment:
+      DATABASE_URL: postgresql://rancak:${POSTGRES_PASSWORD}@db:5432/rancak
+      S3_ENDPOINT: http://storage:9000
+      SMTP_URL: smtp://mail:1025
+    ports: ["127.0.0.1:${API_HOST_PORT:-4000}:4000"]
+    depends_on:
+      db: {condition: service_healthy}
+      storage: {condition: service_healthy}
+      mail: {condition: service_started}
+  worker:
+    image: rancak-trip-api:local
+    profiles: ["app"]
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    command: ["npm","run","worker","-w","@rancak/api"]
+    env_file: ../.env
+    environment:
+      DATABASE_URL: postgresql://rancak:${POSTGRES_PASSWORD}@db:5432/rancak
+      S3_ENDPOINT: http://storage:9000
+    depends_on:
+      db: {condition: service_healthy}
+      storage: {condition: service_healthy}
+    restart: on-failure
+volumes:
+  database:
+  objects:
