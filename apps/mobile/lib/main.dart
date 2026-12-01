@@ -45,12 +45,14 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   int tab = 0;
+  final visited = <int>{0};
   String keyword = '';
   String? category;
   late Future<void> ready = widget.api.init();
   void explore(String q, [String? c]) => setState(() {
     keyword = q;
     category = c;
+    visited.add(1);
     tab = 1;
   });
   @override
@@ -94,19 +96,28 @@ class _ShellState extends State<Shell> {
             index: tab,
             children: [
               HomePage(api: widget.api, onExplore: explore),
-              ExplorePage(
-                key: ValueKey((keyword, category)),
-                api: widget.api,
-                initial: keyword,
-                initialCategory: category,
-              ),
-              AccountPage(api: widget.api),
+              if (visited.contains(1))
+                ExplorePage(
+                  key: ValueKey((keyword, category)),
+                  api: widget.api,
+                  initial: keyword,
+                  initialCategory: category,
+                )
+              else
+                const SizedBox.shrink(),
+              if (visited.contains(2))
+                AccountPage(api: widget.api)
+              else
+                const SizedBox.shrink(),
             ],
           ),
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: tab,
-          onDestinationSelected: (value) => setState(() => tab = value),
+          onDestinationSelected: (value) => setState(() {
+            visited.add(value);
+            tab = value;
+          }),
           destinations: const [
             NavigationDestination(
               icon: Icon(Icons.home_outlined),

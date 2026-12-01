@@ -44,11 +44,11 @@ Dasbor mitra native membuka dasbor responsif melalui peramban. Pendaftaran dan p
 
 ## Operasi dan penerimaan
 
-**APK debug berhasil dibangun dan tanda tangan v2 terverifikasi.** Berkas berukuran 196.661.320 byte. Paket Android bernama `id.rancaktrip.rancak_trip` dengan versi 1.0.0+1, minSdk 24 dan targetSdk 36. [Unduh app-debug.apk](../apps/mobile/build/app/outputs/flutter-apk/app-debug.apk)
+**APK debug berhasil dibangun dan tanda tangan v2 terverifikasi.** Berkas berukuran 219.304.347 byte. Paket Android bernama `id.rancaktrip.rancak_trip` dengan versi 1.0.0+1, minSdk 24 dan targetSdk 36. [Unduh app-debug.apk](../apps/mobile/build/app/outputs/flutter-apk/app-debug.apk)
 
 SHA-256:
 ```text
-9743c272b5fc369d895da16d8beff059ccb9ccb294b92e2c81658362961fe490
+1fe04336a507c24d93d6a3ed5a6ce6f7d1d5b8c1a877609500d72bb9588db066
 ```
 
 Gradle menggunakan Java, Android SDK, NDK 28.2.13676358 dan CMake 3.22.1. Akses langsung ke POM di `storage.googleapis.com` masih ditolak proxy. SDK Flutter 3.38.9 yang terpasang sudah berisi bytecode dan pustaka native untuk ketiga ABI. Skrip lokal memverifikasi kesamaan 417 kelas embedding di tiap ABI, mengemas kembali pustaka asli, dan menggunakan generator POM dari sumber engine revisi `587c18f873` untuk mempertahankan dependensi AndroidX. TLS dan validasi tanda tangan tetap aktif. CI dengan akses ke Google Storage memakai distribusi Maven standar.
