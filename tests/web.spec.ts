@@ -133,6 +133,8 @@ test('registration and login UI, partner onboarding, administrator MFA and revie
   await admin.goto('/masuk');
   await admin.getByLabel('Email',{exact:true}).fill(adminEmail);
   await admin.getByLabel('Kata sandi',{exact:true}).fill(password);
+  await expect(admin.getByLabel('Kode autentikator (Super Admin)')).toHaveCount(0);
+  await admin.getByLabel('Masuk sebagai Super Admin').check();
   await admin.getByLabel('Kode autentikator (Super Admin)').fill(totp(mfa));
   await admin.getByRole('button',{name:'Masuk',exact:true}).click();
   await expect(admin.getByRole('heading',{name:'Admin Browser'})).toBeVisible();

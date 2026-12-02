@@ -138,6 +138,7 @@ class AuthPage extends StatefulWidget {
 }
 
 class _AuthPageState extends State<AuthPage> {
+  bool adminLogin = false;
   final email = TextEditingController(),
       password = TextEditingController(),
       name = TextEditingController(),
@@ -184,6 +185,15 @@ class _AuthPageState extends State<AuthPage> {
                   secret: true,
                 ),
               if (mode == 'login')
+                CheckboxListTile(
+                  title: const Text('Masuk sebagai Super Admin'),
+                  value: adminLogin,
+                  onChanged: (value) => setState(() {
+                    adminLogin = value == true;
+                    code.clear();
+                  }),
+                ),
+              if (mode == 'login' && adminLogin)
                 input(
                   code,
                   'Kode autentikator (Super Admin)',
@@ -199,7 +209,8 @@ class _AuthPageState extends State<AuthPage> {
                 case 'login':
                   await widget.api.login({
                     ...payload,
-                    if (code.text.trim().isNotEmpty) 'code': code.text.trim(),
+                    'role': adminLogin ? 'admin' : 'tourist',
+                    if (adminLogin) 'code': code.text.trim(),
                   });
                   if (context.mounted) Navigator.pop(context, true);
                   return 'Berhasil masuk.';
