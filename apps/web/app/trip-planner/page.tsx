@@ -1,19 +1,19 @@
 'use client';
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
-import {api,errorMessage,send,formatIDR,type Item,type Page} from '../client';
+import DestinationPicker from './destination-picker';
+import {conflictingVisits} from './schedule';
+import {api,errorMessage,send,formatIDR,type Page} from '../client';
 
 type Stop={destination_id:string;name?:string;visit_time:string;duration_minutes:number;notes:string;price?:number|null;archived?:boolean;status?:string};
 type Plan={id?:string;revision?:number;name:string;start_date:string;end_date:string;notes:string;days:{date:string;items:Stop[]}[]};
 const blank=():Plan=>({name:'',start_date:'',end_date:'',notes:'',days:[]});
-const minutes=(time:string)=>Number(time.slice(0,2))*60+Number(time.slice(3));
+
 export default function Planner(){
   const [plan,setPlan]=useState<Plan>(blank);
   const [list,setList]=useState<Page<Plan>>();
   const [page,setPage]=useState(1);
   const [version,refresh]=useState(0);
-  const [q,search]=useState('');
-  const [items,setItems]=useState<Item[]>([]);
   const [date,setDate]=useState('');
   const [message,report]=useState('');
   const [busy,setBusy]=useState(false);
@@ -29,6 +29,7 @@ export default function Planner(){
   function stops(day:string,values:Stop[]){
     setPlan({...plan,days:[...plan.days.filter(d=>d.date!==day),{date:day,items:values}].sort((a,b)=>a.date.localeCompare(b.date))});
   }
+  const conflicts=conflictingVisits(plan.days);
   const all=plan.days.flatMap(d=>d.items);
   return <section className="shell page-section narrow"><h1>Trip Planner</h1>
     <p role="status">{message}</p><fieldset disabled={busy} className="stack"><legend>Perjalanan saya</legend>
@@ -44,17 +45,17 @@ export default function Planner(){
     <label>Tanggal selesai<input required type="date" min={plan.start_date} value={plan.end_date} onChange={e=>setPlan({...plan,end_date:e.target.value})}/></label>
     <label>Catatan<textarea maxLength={2000} value={plan.notes} onChange={e=>setPlan({...plan,notes:e.target.value})}/></label>
     <label>Hari kunjungan<input type="date" min={plan.start_date} max={plan.end_date} value={date} onChange={e=>setDate(e.target.value)}/></label>
-    <label>Cari destinasi<input value={q} maxLength={100} onChange={e=>search(e.target.value)}/></label>
-    <button type="button" onClick={()=>action(async()=>setItems((await api<Page<Item>>('/public/recommendations?q='+encodeURIComponent(q))).items))}>Cari rekomendasi</button>
-    <button type="button" onClick={()=>action(async()=>setItems((await api<Page<Item>>('/favorites')).items))}>Pilih dari favorit</button>
-    {items.map(i=><button type="button" key={i.id} disabled={!date||date<plan.start_date||date>plan.end_date} onClick={()=>stops(date,[...(plan.days.find(d=>d.date===date)?.items||[]),{destination_id:i.id,name:i.name,visit_time:'09:00',duration_minutes:60,notes:'',price:i.price,status:i.operational_status??undefined}])}>Tambah {i.name}</button>)}
+    <DestinationPicker canAdd={!!date&&date>=plan.start_date&&date<=plan.end_date} onAdd={item=>stops(date,[
+      ...(plan.days.find(d=>d.date===date)?.items||[]),
+      {destination_id:item.id,name:item.name,visit_time:'09:00',duration_minutes:60,notes:'',price:item.price,status:item.operational_status??undefined}
+    ])}/>
     {plan.days.map(day=><section key={day.date}><h2>{day.date}</h2>{day.items.map((s,index)=>{
       const change=(values:Partial<Stop>)=>stops(day.date,day.items.map((x,n)=>n===index?{...x,...values}:x));
       const move=(to:number)=>{const copy=[...day.items];[copy[index],copy[to]]=[copy[to],copy[index]];stops(day.date,copy);};
-      const conflict=day.items.some((x,n)=>n!==index&&minutes(s.visit_time)<minutes(x.visit_time)+x.duration_minutes&&minutes(x.visit_time)<minutes(s.visit_time)+s.duration_minutes);
+
       return <div className="panel stack" key={index}><strong>{s.name||'Destinasi diarsipkan'}</strong>
       {s.archived&&<span>Destinasi diarsipkan</span>}{s.status&&s.status!=='open'&&<span>Destinasi sedang tutup atau dalam perawatan</span>}
-      {conflict&&<span>Waktu kunjungan bertabrakan</span>}
+      {conflicts.has(s)&&<span>Waktu kunjungan bertabrakan</span>}
       <label>Jam kunjungan (WIB)<input type="time" required value={s.visit_time} onChange={e=>change({visit_time:e.target.value})}/></label>
       <label>Durasi (menit)<input type="number" required min={1} max={1440} value={s.duration_minutes} onChange={e=>change({duration_minutes:Number(e.target.value)})}/></label>
       <label>Catatan kunjungan<input maxLength={1000} value={s.notes} onChange={e=>change({notes:e.target.value})}/></label>

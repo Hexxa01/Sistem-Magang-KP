@@ -6,7 +6,7 @@
 
 Pengguna menyetujui pengerjaan Tahap 2 dengan kendala Android Tahap 1 tetap terbuka. Migrasi 004 dan 005 menambahkan favorit serta itinerary privat. Jalankan migrasi sebelum mengganti proses API. Akses wisatawan melalui /favorit dan /trip-planner. Flutter menyediakan tab Favorit dan aksi simpan pada detail destinasi.
 
-Editor itinerary web mendukung urutan, waktu WIB, catatan, duplikasi sebagai draf, salin teks serta ringkasan tarif tersedia. Editor mengirim revisi untuk mencegah perubahan lama menimpa hasil edit terbaru. Batas perjalanan 31 hari dan 20 kunjungan per hari. Peringatan konflik saat ini hanya membandingkan kunjungan dalam satu hari.
+Editor itinerary web mendukung urutan, waktu WIB, catatan, duplikasi sebagai draf, salin teks serta ringkasan tarif tersedia. Editor mengirim revisi untuk mencegah perubahan lama menimpa hasil edit terbaru. Batas perjalanan 31 hari dan 20 kunjungan per hari. Peringatan konflik menggunakan tanggal dan waktu WIB, termasuk kunjungan yang melewati tengah malam.
 
 ## Pekerjaan menuju penerimaan
 
